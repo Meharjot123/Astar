@@ -145,7 +145,14 @@ echo "WhiteSurLiquid assets installed. You can also choose its dark variant in S
 info "Installing WhiteSur icon theme"
 clone_pinned "$ICON_URL" "$ICON_COMMIT" "$workdir/whitesur-icons"
 if [[ -f "$workdir/whitesur-icons/install.sh" ]]; then
-  bash "$workdir/whitesur-icons/install.sh" --dest "$HOME/.local/share/icons" --name WhiteSur --theme blue
+  # The upstream default theme is blue; the script calls that variant 'default'
+  # and rejects the literal word 'blue' when passed to --theme.
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    bash "$workdir/whitesur-icons/install.sh" --dest "$HOME/.local/share/icons" --name WhiteSur
+  else
+    echo "gtk-update-icon-cache is missing; skipping the optional WhiteSur icon install."
+    echo "On CachyOS you can install it with: sudo pacman -S gtk3"
+  fi
 else
   echo "Icon installer missing; skipped icons."
 fi
