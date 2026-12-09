@@ -44,11 +44,20 @@ if [[ "${1:-}" == "--restore" ]]; then
   fi
   cp -p "$backup" "$KWINRC"
   echo "Restored KWin settings from: $backup"
-  if command -v qdbus6 >/dev/null 2>&1; then
+  if command -v qdbus6 >/dev/null 2>&1 && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
     qdbus6 org.kde.KWin /KWin reconfigure || true
+  else
+    echo "No active desktop D-Bus session found; sign out and back in to reload KWin."
   fi
   echo "If the visual effects do not update, sign out and back in."
   exit 0
+fi
+
+if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+  echo "Error: do not run this setup as root or with sudo." >&2
+  echo "It must run as the user currently signed in to the KDE Plasma desktop." >&2
+  echo "Exit the root shell, open Konsole in your desktop session, then run this script there." >&2
+  exit 1
 fi
 
 if [[ $# -gt 0 ]]; then
@@ -78,8 +87,10 @@ kwriteconfig6 --file "$KWINRC" --group Plugins --key kwin4_effect_scaleEnabled t
 kwriteconfig6 --file "$KWINRC" --group Plugins --key kwin4_effect_maximizeEnabled true
 kwriteconfig6 --file "$KWINRC" --group Plugins --key kwin4_effect_magiclampEnabled true
 
-if command -v qdbus6 >/dev/null 2>&1; then
+if command -v qdbus6 >/dev/null 2>&1 && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
   qdbus6 org.kde.KWin /KWin reconfigure || true
+else
+  echo "No active desktop D-Bus session found; sign out and back in to reload KWin."
 fi
 
 cat <<EOF
