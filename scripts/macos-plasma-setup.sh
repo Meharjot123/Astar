@@ -1,0 +1,244 @@
+#!/usr/bin/env bash
+# One-command, user-local macOS-inspired KDE setup for CachyOS/Plasma 6.
+# Fetches pinned upstream theme/dock sources; does not install system packages.
+set -euo pipefail
+
+readonly STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/macos-plasma-setup"
+readonly LATEST_BACKUP="$STATE_DIR/latest-backup"
+readonly WHITESUR_URL="https://github.com/vinceliuice/WhiteSur-kde.git"
+readonly WHITESUR_COMMIT="cf4df59ce91004f7ea39358b1b8ff917d5c329f7"
+readonly ICON_URL="https://github.com/vinceliuice/WhiteSur-icon-theme.git"
+readonly ICON_COMMIT="73d8040da51a9ed74e47c7366e7e9ff437601a5c"
+readonly CURSOR_URL="https://github.com/vinceliuice/WhiteSur-cursors.git"
+readonly CURSOR_COMMIT="e190baf618ed95ee217d2fd45589bd309b37672b"
+readonly DOCK_URL="https://github.com/atarico/dock-glass-kde.git"
+readonly DOCK_COMMIT="f557505ff156133591b3654574fbf7d26ef005ee"
+
+error() { printf 'ERROR: %s\n' "$*" >&2; }
+info() { printf '\n==> %s\n' "$*"; }
+
+usage() {
+  cat <<'EOF'
+Usage:
+  ./scripts/macos-plasma-setup.sh             Install the user-level look/effects
+  ./scripts/macos-plasma-setup.sh --restore-settings
+
+This installs WhiteSurLiquid themes, WhiteSur icons/cursors, and (only on the
+upstream-tested Plasma 6.8 + KWin 6.8.1 Wayland setup) the Dock Glass widget.
+It enables KWin's built-in blur, window transitions, and Magic Lamp. It never
+uses sudo and never creates, removes, or replaces panels. Panel setup is manual.
+
+Run in Konsole inside the Plasma desktop as your regular user, not as root.
+EOF
+}
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  usage
+  exit 0
+fi
+
+if [[ "${1:-}" == "--restore-settings" ]]; then
+  if [[ ! -f "$LATEST_BACKUP" ]]; then
+    error "No saved settings backup was found at $LATEST_BACKUP"
+    exit 1
+  fi
+  backup="$(<"$LATEST_BACKUP")"
+  if [[ ! -d "$backup" || ! -f "$backup/manifest" ]]; then
+    error "The last settings backup is missing or incomplete: $backup"
+    exit 1
+  fi
+  while IFS=' ' read -r status file; do
+    [[ -n "$file" ]] || continue
+    if [[ "$status" == "present" ]]; then
+      mkdir -p "$HOME/.config"
+      cp -p "$backup/$file" "$HOME/.config/$file"
+    elif [[ "$status" == "absent" ]]; then
+      rm -f "$HOME/.config/$file"
+    fi
+  done < "$backup/manifest"
+  echo "Restored KDE config files from $backup. This does not uninstall themes/widgets or undo panel edits."
+  if command -v qdbus6 >/dev/null 2>&1 && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+    qdbus6 org.kde.KWin /KWin reconfigure || true
+  else
+    echo "Sign out and back in to reload KWin settings."
+  fi
+  exit 0
+fi
+
+if [[ $# -gt 0 ]]; then
+  usage >&2
+  exit 2
+fi
+
+if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+  error "never run this as root or with sudo; use Konsole in your normal Plasma session."
+  exit 1
+fi
+
+for cmd in git bash kwriteconfig6 plasmashell; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    error "required command '$cmd' is missing. Install/repair the KDE Plasma 6 and git packages, then retry."
+    exit 1
+  fi
+done
+
+if ! plasmashell --version 2>/dev/null | grep -Eq 'plasmashell 6\.'; then
+  error "this script targets KDE Plasma 6. No changes made."
+  exit 1
+fi
+
+cat <<'EOF'
+This will install user-level WhiteSurLiquid theme assets, WhiteSur icons and
+cursors, and KWin animation settings. If your session is the exact supported
+Dock Glass setup, it will also install the animated dock widget/style.
+
+It will not install packages with pacman, run anything as root, or alter your
+panel layout. Some theme installer scripts will run from pinned upstream
+commits. Review the project sources/licenses in README.md if desired.
+
+Continue? [y/N]
+EOF
+read -r answer
+if [[ ! "$answer" =~ ^[Yy]$ ]]; then
+  echo "Cancelled; no changes made."
+  exit 0
+fi
+
+mkdir -p "$STATE_DIR"
+stamp="$(date +%Y%m%d-%H%M%S)"
+backup="$STATE_DIR/backup-$stamp"
+mkdir -p "$backup"
+: > "$backup/manifest"
+for file in kwinrc plasmarc kdeglobals plasma-org.kde.plasma.desktop-appletsrc; do
+  if [[ -f "$HOME/.config/$file" ]]; then
+    cp -p "$HOME/.config/$file" "$backup/$file"
+    printf 'present %s\n' "$file" >> "$backup/manifest"
+  else
+    printf 'absent %s\n' "$file" >> "$backup/manifest"
+  fi
+done
+printf '%s\n' "$backup" > "$LATEST_BACKUP"
+echo "Backed up key KDE config files to $backup"
+
+workdir="$(mktemp -d "${TMPDIR:-/tmp}/macos-plasma-setup.XXXXXXXX")"
+trap 'rm -rf "$workdir"' EXIT
+
+clone_pinned() {
+  local url="$1" commit="$2" destination="$3"
+  git clone --quiet --no-checkout --filter=blob:none "$url" "$destination"
+  git -C "$destination" fetch --quiet --depth 1 origin "$commit"
+  git -C "$destination" checkout --quiet --detach "$commit"
+}
+
+info "Installing WhiteSurLiquid Plasma theme assets (user account only)"
+clone_pinned "$WHITESUR_URL" "$WHITESUR_COMMIT" "$workdir/whitesur-kde"
+if [[ ! -f "$workdir/whitesur-kde/install.sh" ]]; then
+  error "WhiteSur upstream installer was not found or is not executable. Stopping."
+  exit 1
+fi
+bash "$workdir/whitesur-kde/install.sh" --name WhiteSurLiquid --color light
+
+echo "WhiteSurLiquid assets installed. You can also choose its dark variant in System Settings."
+
+info "Installing WhiteSur icon theme"
+clone_pinned "$ICON_URL" "$ICON_COMMIT" "$workdir/whitesur-icons"
+if [[ -f "$workdir/whitesur-icons/install.sh" ]]; then
+  bash "$workdir/whitesur-icons/install.sh" --dest "$HOME/.local/share/icons" --name WhiteSur --theme blue
+else
+  echo "Icon installer missing; skipped icons."
+fi
+
+info "Installing WhiteSur cursor theme"
+clone_pinned "$CURSOR_URL" "$CURSOR_COMMIT" "$workdir/whitesur-cursors"
+if [[ -f "$workdir/whitesur-cursors/install.sh" ]]; then
+  bash "$workdir/whitesur-cursors/install.sh"
+else
+  echo "Cursor installer missing; skipped cursors."
+fi
+
+# Put a backup in place before touching KWin; save the exact pre-change version above.
+info "Applying KWin blur and animation preferences"
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group KDE --key AnimationDurationFactor 0.85
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Plugins --key blurEnabled true
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Plugins --key kwin4_effect_fadeEnabled true
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Plugins --key kwin4_effect_scaleEnabled true
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Plugins --key kwin4_effect_maximizeEnabled true
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Plugins --key kwin4_effect_magiclampEnabled true
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Plugins --key kwin4_effect_squashEnabled false
+kwriteconfig6 --file "$HOME/.config/kwinrc" --group Plugins --key kwin4_effect_slideEnabled true
+
+# Dock Glass is an early Plasma 6.8/Wayland project. Keep theme/effects usable
+# even when the user's Plasma version/session is outside the tested dock setup.
+plasma_version="$(plasmashell --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n1 || true)"
+kwin_bin=""
+for candidate in kwin_wayland kwin; do
+  if command -v "$candidate" >/dev/null 2>&1; then kwin_bin="$candidate"; break; fi
+done
+kwin_version=""
+if [[ -n "$kwin_bin" ]]; then
+  kwin_version="$("$kwin_bin" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n1 || true)"
+fi
+
+version_68() { [[ "$1" =~ ^6\.8(\.|$) ]]; }
+version_at_least_681() {
+  [[ -n "$1" ]] && [[ "$(printf '%s\n%s\n' "$1" 6.8.1 | sort -V | head -n1)" == "6.8.1" ]]
+}
+dock_installed="no"
+if [[ "${XDG_SESSION_TYPE:-}" == "wayland" ]] && version_68 "$plasma_version" && version_68 "$kwin_version" && version_at_least_681 "$kwin_version" && command -v kpackagetool6 >/dev/null 2>&1; then
+  info "Installing the pinned Dock Glass widget/style for the tested Plasma 6.8 Wayland session"
+  clone_pinned "$DOCK_URL" "$DOCK_COMMIT" "$workdir/dock-glass"
+  if [[ ! -f "$workdir/dock-glass/package/metadata.json" || ! -f "$workdir/dock-glass/plasma-style/metadata.json" ]]; then
+    error "Dock Glass files were not found; skipping the dock widget."
+  else
+    if kpackagetool6 -t Plasma/Applet -l 2>/dev/null | grep -q 'io.github.atarico.dockglass'; then
+      kpackagetool6 -t Plasma/Applet -u "$workdir/dock-glass/package"
+    else
+      kpackagetool6 -t Plasma/Applet -i "$workdir/dock-glass/package"
+    fi
+    if kpackagetool6 -t Plasma/Theme -l 2>/dev/null | grep -q 'dockglass'; then
+      kpackagetool6 -t Plasma/Theme -u "$workdir/dock-glass/plasma-style"
+    else
+      kpackagetool6 -t Plasma/Theme -i "$workdir/dock-glass/plasma-style"
+    fi
+    if command -v plasma-apply-desktoptheme >/dev/null 2>&1; then
+      plasma-apply-desktoptheme dockglass
+    fi
+    dock_installed="yes"
+  fi
+else
+  echo "Dock Glass was skipped: it is only upstream-tested on Wayland + Plasma 6.8 + KWin 6.8.1 or newer."
+  echo "The WhiteSur theme, icons/cursors, and KWin settings were still installed. Use a standard floating Plasma panel dock instead."
+fi
+
+if command -v qdbus6 >/dev/null 2>&1 && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+  qdbus6 org.kde.KWin /KWin reconfigure || true
+else
+  echo "No active KDE D-Bus session detected; sign out and back in to reload KWin effects."
+fi
+
+cat <<EOF
+
+SETUP FINISHED
+Config backup: $backup
+Dock Glass installed in this run: $dock_installed
+
+NEXT STEPS (manual, to keep your existing panels safe):
+1. In System Settings → Colors & Themes → Global Theme, select WhiteSurLiquid.
+   Leave 'Desktop and window layout' unchecked if offered. Then set Icons to
+   WhiteSur, Cursors to WhiteSur-cursors, and choose a matching wallpaper.
+2. If Dock Glass was installed above, set **Plasma Style → Dock Glass after
+   applying WhiteSurLiquid**; this keeps WhiteSur colors while restoring the
+   dock's glass pill. Then enter desktop Edit Mode, add a new Empty Panel at
+   the bottom (centered, fit-content, floating, ~64 px, dodge windows), add
+   only the Dock Glass widget, and test before moving/removing your old panel.
+   Dock Glass is bottom-only and single-screen upstream.
+3. For the minimize Genie, open System Settings → Workspace Behavior → Desktop
+   Effects and ensure Magic Lamp and Blur are enabled. The dock's hover magnify,
+   icon spread, launch bounce, and app labels come from the widget.
+4. For a top bar, create a separate panel manually; add launcher, spacers,
+   Global Menu (optional), tray and clock. Global Menu depends on app support.
+
+If changes do not show, sign out and back in. To restore the backed-up KDE
+configuration files (themes/widgets remain installed):
+  $0 --restore-settings
+EOF

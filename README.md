@@ -4,6 +4,16 @@ This guide takes a stock CachyOS KDE Plasma desktop toward a macOS look: a float
 
 > **Note:** Plasma settings labels can vary slightly by Plasma release and language. These steps target Plasma 6. The glass effect is blur behind a translucent surface—not a transparent desktop everywhere. Some app windows do not support compositor blur without extra per-app configuration.
 
+## One-file setup (recommended)
+
+The all-in-one user-level installer is `scripts/macos-plasma-setup.sh`. From this repository, run it in Konsole inside your KDE session as your normal account—never as root:
+
+```bash
+./scripts/macos-plasma-setup.sh
+```
+
+It backs up core KDE settings, fetches pinned upstream revisions of WhiteSurLiquid plus WhiteSur icons/cursors, and enables KWin blur and window animations. It installs the animated Dock Glass widget only if the session is Wayland with the upstream-tested Plasma/KWin 6.8 versions; otherwise it keeps the theme/effect setup and tells you to use a native floating panel. It does not replace panel layouts or use `sudo`. The script is an installer/orchestrator, not a copy of those projects' source; their install scripts run from their own pinned repositories: [WhiteSur KDE](https://github.com/vinceliuice/WhiteSur-kde), [WhiteSur icons](https://github.com/vinceliuice/WhiteSur-icon-theme), [WhiteSur cursors](https://github.com/vinceliuice/WhiteSur-cursors), and [Dock Glass KDE](https://github.com/atarico/dock-glass-kde). Afterward, apply WhiteSurLiquid first, then select the Dock Glass Plasma Style (if installed) and manually add the dock panel/widget using the relevant steps below. Restore core KDE settings with `./scripts/macos-plasma-setup.sh --restore-settings` (theme assets and widgets remain installed).
+
 ## 1. Make a quick recovery point
 
 Before changing themes or panels:
@@ -67,7 +77,7 @@ Plasma widgets and their popups inherit much of their appearance from the active
 
 ## 7. Optional: animated magnifying glass dock (Dock Glass)
 
-For a more macOS-like dock than a normal Plasma panel, this repository includes `scripts/install-dock-glass.sh`. It installs the open-source [Dock Glass for KDE](https://github.com/atarico/dock-glass-kde) widget and its Plasma Style, then applies the KWin animation/blur settings above. The dock adds hover magnification, neighboring-icon spread, launch bounce, labels, and the built-in Magic Lamp minimize/restore “genie” animation.
+For a more macOS-like dock than a normal Plasma panel, the one-file installer in the section above can install the open-source [Dock Glass for KDE](https://github.com/atarico/dock-glass-kde) widget and its Plasma Style when your Wayland/Plasma/KWin version matches upstream's tested setup. The dock adds hover magnification, neighboring-icon spread, launch bounce, labels, and the built-in Magic Lamp minimize/restore “genie” animation. A narrower standalone installer, `scripts/install-dock-glass.sh`, is also provided if you only want the dock.
 
 **Compatibility warning:** upstream describes Dock Glass as early software tested on Plasma 6.8 / KWin 6.8.1, Wayland, one screen, and a bottom dock. The installer is deliberately limited to Plasma/KWin 6.8 on Wayland and exits without installing if your session does not match. It does not build the optional custom KWin launch-Genie or refraction-Glass plugins; those are version-coupled and can break KWin after updates.
 
