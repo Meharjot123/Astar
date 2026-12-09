@@ -1,6 +1,6 @@
 # CachyOS KDE Plasma: macOS-inspired frosted-glass desktop
 
-This guide takes a stock CachyOS KDE Plasma desktop toward a macOS look: a floating dock, a slim top bar, rounded/translucent surfaces, and blurred backgrounds behind panels and widget popups. It uses Plasma's built-in options first, so you do not need to install a custom compositor or run a theme-install script.
+This guide takes a stock CachyOS KDE Plasma desktop toward a macOS look: a floating dock, a slim top bar, rounded/translucent surfaces, and blurred backgrounds behind panels and widget popups. The safe baseline uses Plasma's built-in options; optional sections cover the WhiteSurLiquid theme and an early, version-limited Dock Glass widget. No custom compositor is needed.
 
 > **Note:** Plasma settings labels can vary slightly by Plasma release and language. These steps target Plasma 6. The glass effect is blur behind a translucent surface—not a transparent desktop everywhere. Some app windows do not support compositor blur without extra per-app configuration.
 
@@ -22,13 +22,19 @@ Keep Plasma's built-in Blur enabled for this first setup. Do not install a secon
 
 ## 3. Add a macOS-style look
 
-1. Open **System Settings → Colors & Themes → Global Theme → Get New Global Themes…**.
-2. Search the KDE Store for a maintained **WhiteSur**-style Plasma global theme, or pick another macOS-inspired theme you prefer. Read its description and compatibility notes before installing.
-3. Apply the theme. If Plasma offers checkboxes for **Desktop and window layout**, leave that option unchecked at first; applying a layout can replace your panels.
-4. In **Colors & Themes**, choose matching Icons and Cursors if the theme provides them. Keep the theme's Plasma Style and color scheme together for consistent popup transparency.
-5. Set a colorful wallpaper with light and dark detail. Blur is much more visible over a varied wallpaper than a flat color.
+1. For a current macOS-like option, the open-source [WhiteSur KDE](https://github.com/vinceliuice/WhiteSur-kde) project includes a **WhiteSurLiquid** translucent variant. Its upstream installer is not part of this repo; if you choose to use it, read the upstream instructions first and run it only as your normal user, never with `sudo`.
+2. Once installed, open **System Settings → Colors & Themes → Global Theme** and choose **WhiteSurLiquid** (or its dark variant). If Plasma offers **Desktop and window layout**, leave that unchecked initially so your panels are not replaced.
+3. Choose matching Icons and Cursors if available. A colorful wallpaper with light and dark detail makes blur more visible than a flat color.
 
-You can also install a Plasma Style separately through **Plasma Style → Get New…**. Prefer styles marked compatible with your installed Plasma major version. Avoid downloading theme files from random “one-click” sites.
+For WhiteSurLiquid's user-level files, the upstream project documents this install flow (review its README before running; do not use `sudo`):
+
+```bash
+git clone https://github.com/vinceliuice/WhiteSur-kde.git ~/WhiteSur-kde
+cd ~/WhiteSur-kde
+./install.sh --name WhiteSurLiquid --color light
+```
+
+Then select **WhiteSurLiquid** in Global Theme settings. A global theme controls many surfaces but cannot force every app to be transparent.
 
 ## 4. Build a floating dock from a Plasma panel
 
@@ -59,7 +65,23 @@ Plasma widgets and their popups inherit much of their appearance from the active
 3. For desktop widgets, use a consistent style and avoid placing text directly over very busy parts of the wallpaper. Some individual widgets have their own **background**, **opacity**, or **frame** setting.
 4. Do not expect every third-party widget or application to blur: it must expose a translucent surface for KWin to blur behind it.
 
-## 7. Apply the animation and blur settings from a script
+## 7. Optional: animated magnifying glass dock (Dock Glass)
+
+For a more macOS-like dock than a normal Plasma panel, this repository includes `scripts/install-dock-glass.sh`. It installs the open-source [Dock Glass for KDE](https://github.com/atarico/dock-glass-kde) widget and its Plasma Style, then applies the KWin animation/blur settings above. The dock adds hover magnification, neighboring-icon spread, launch bounce, labels, and the built-in Magic Lamp minimize/restore “genie” animation.
+
+**Compatibility warning:** upstream describes Dock Glass as early software tested on Plasma 6.8 / KWin 6.8.1, Wayland, one screen, and a bottom dock. The installer is deliberately limited to Plasma/KWin 6.8 on Wayland and exits without installing if your session does not match. It does not build the optional custom KWin launch-Genie or refraction-Glass plugins; those are version-coupled and can break KWin after updates.
+
+Run the installer as your regular Plasma user, from the cloned repo—not as root:
+
+```bash
+./scripts/install-dock-glass.sh
+```
+
+After it completes, follow its printed steps to add a new **Empty Panel** at the bottom, apply **Dock Glass** style, and add the **Dock Glass** widget. Keep your old panel until the dock works; remove its Task Manager only after confirming the new dock publishes the window-icon positions correctly. The installer never replaces or edits your panel layout.
+
+For a top bar, create a separate top panel manually; the Dock Glass upstream suggests a non-floating 32 px panel with launcher, spacers, clock, and tray. The dock currently has limitations: bottom-only, single screen, and it may need adjustment after Plasma updates.
+
+## 8. Apply the animation and blur settings from a script
 
 This repository includes `scripts/plasma-glass-animations.sh`. It backs up your current `kwinrc`, then enables built-in blur and a small set of familiar window transitions, with animation speed set to 0.80 (slightly quicker than the default).
 
@@ -94,7 +116,7 @@ kwin4_effect_magiclampEnabled=true
 
 Back up `kwinrc` before editing it by hand. Sign out and back in if KWin does not reload the changes.
 
-## 8. Optional: enable blur for application windows
+## 9. Optional: enable blur for application windows
 
 Start without this step. Plasma's built-in blur is usually enough for panels and Plasma popups, but many application windows are intentionally opaque. Forcing blur on them may require a separately maintained KWin effect, compatible with the exact Plasma/KWin version, and may add GPU load. If you try one:
 
@@ -102,7 +124,7 @@ Start without this step. Plasma's built-in blur is usually enough for panels and
 - Install only one blur effect at a time. Disable the built-in Blur only if that effect's instructions specifically say it replaces it.
 - Expect to rebuild/reinstall after some KWin updates. If the desktop glitches, disable the added effect in **System Settings → Desktop Effects** and return to the built-in Blur.
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 - **No blur at all:** Confirm Blur is enabled, the surface is translucent, and the Plasma Style supports blur. Log out and back in. Check that no other blur plugin is replacing/conflicting with the built-in effect.
 - **Panels look opaque:** Edit the panel and set opacity to **Translucent**; then check the Plasma Style and color scheme. A global theme may have applied a different style.
