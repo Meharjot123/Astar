@@ -41,7 +41,7 @@ For WhiteSurLiquid's user-level files, the upstream project documents this insta
 ```bash
 git clone https://github.com/vinceliuice/WhiteSur-kde.git ~/WhiteSur-kde
 cd ~/WhiteSur-kde
-./install.sh --name WhiteSurLiquid --color light
+./install.sh --color light
 ```
 
 Then select **WhiteSurLiquid** in Global Theme settings. A global theme controls many surfaces but cannot force every app to be transparent.

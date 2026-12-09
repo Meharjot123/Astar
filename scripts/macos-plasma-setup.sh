@@ -136,7 +136,9 @@ if [[ ! -f "$workdir/whitesur-kde/install.sh" ]]; then
   error "WhiteSur upstream installer was not found or is not executable. Stopping."
   exit 1
 fi
-bash "$workdir/whitesur-kde/install.sh" --name WhiteSurLiquid --color light
+# Upstream always installs the WhiteSurLiquid Plasma/Aurorae variants in its
+# standard run. Avoid --name here: the current upstream parser mishandles it.
+bash "$workdir/whitesur-kde/install.sh" --color light
 
 echo "WhiteSurLiquid assets installed. You can also choose its dark variant in System Settings."
 
