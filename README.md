@@ -12,7 +12,7 @@ The all-in-one user-level installer is `scripts/macos-plasma-setup.sh`. From thi
 ./scripts/macos-plasma-setup.sh
 ```
 
-It backs up core KDE settings, fetches pinned upstream revisions of WhiteSurLiquid plus WhiteSur icons/cursors and the **Plasma Island** Dynamic Island widget, selects the WhiteSur icon theme for KDE (including themed tray icons), and enables KWin blur and window animations. It installs the animated Dock Glass widget only if the session is Wayland with the upstream-tested Plasma/KWin 6.8 versions; otherwise it keeps the theme/effect setup and tells you to use a native floating panel. It does not replace panel layouts or use `sudo`. The script is an installer/orchestrator, not a copy of those projects' source; their install scripts run from their own pinned repositories: [WhiteSur KDE](https://github.com/vinceliuice/WhiteSur-kde), [WhiteSur icons](https://github.com/vinceliuice/WhiteSur-icon-theme), [WhiteSur cursors](https://github.com/vinceliuice/WhiteSur-cursors), [Plasma Island](https://github.com/luminarysrc/plasmaIsland), and [Dock Glass KDE](https://github.com/atarico/dock-glass-kde). Afterward, apply WhiteSurLiquid first, then select the Dock Glass Plasma Style (if installed), add Plasma Island to the top panel, and add the dock panel/widget using the relevant steps below. Restore core KDE settings with `./scripts/macos-plasma-setup.sh --restore-settings` (theme assets and widgets remain installed).
+It backs up core KDE settings, fetches pinned upstream revisions of WhiteSurLiquid plus WhiteSur icons/cursors and the **Plasma Island** Dynamic Island widget, selects the WhiteSur icon theme for KDE (including themed tray icons), and enables KWin blur and window animations. It installs the animated Dock Glass widget only if the session is Wayland with the upstream-tested Plasma/KWin 6.8 versions; otherwise it installs a Plasma 6 icon-zoom task-manager fallback. It does not replace panel layouts or use `sudo`. The script is an installer/orchestrator, not a copy of those projects' source; their install scripts run from their own pinned repositories: [WhiteSur KDE](https://github.com/vinceliuice/WhiteSur-kde), [WhiteSur icons](https://github.com/vinceliuice/WhiteSur-icon-theme), [WhiteSur cursors](https://github.com/vinceliuice/WhiteSur-cursors), [Plasma Island](https://github.com/luminarysrc/plasmaIsland), [Icons-Only Task Manager 2](https://github.com/Medi223/MacOS-Like-dock-for-KDE-Plasma), and [Dock Glass KDE](https://github.com/atarico/dock-glass-kde). Afterward, apply WhiteSurLiquid first, add Plasma Island to the top panel, and use the installed zoom-task-manager or Dock Glass widget for the bottom dock. Restore core KDE settings with `./scripts/macos-plasma-setup.sh --restore-settings` (theme assets and widgets remain installed).
 
 ## 1. Make a quick recovery point
 
@@ -81,7 +81,7 @@ Plasma widgets and their popups inherit much of their appearance from the active
 
 ## 7. Optional: animated magnifying glass dock (Dock Glass)
 
-For a more macOS-like dock than a normal Plasma panel, the one-file installer in the section above can install the open-source [Dock Glass for KDE](https://github.com/atarico/dock-glass-kde) widget and its Plasma Style when your Wayland/Plasma/KWin version matches upstream's tested setup. The dock adds hover magnification, neighboring-icon spread, launch bounce, labels, and the built-in Magic Lamp minimize/restore “genie” animation. A narrower standalone installer, `scripts/install-dock-glass.sh`, is also provided if you only want the dock.
+For hover magnification, the one-file installer chooses one bottom-dock widget: the open-source [Dock Glass for KDE](https://github.com/atarico/dock-glass-kde) on its tested Plasma 6.8/KWin 6.8.1 Wayland setup, or [Icons-Only Task Manager 2](https://github.com/Medi223/MacOS-Like-dock-for-KDE-Plasma) as a Plasma 6 fallback. Both provide growing/animated task icons. Dock Glass adds its glass pill and launch bounce; Task Manager 2 adds configurable zoom, neighboring-icon spread, parabolic rise, optional click bounce, and window-manager icon geometry. Use only one of them on the bottom panel.
 
 **Compatibility warning:** upstream describes Dock Glass as early software tested on Plasma 6.8 / KWin 6.8.1, Wayland, one screen, and a bottom dock. The installer is deliberately limited to Plasma/KWin 6.8 on Wayland and exits without installing if your session does not match. It does not build the optional custom KWin launch-Genie or refraction-Glass plugins; those are version-coupled and can break KWin after updates.
 
@@ -91,7 +91,7 @@ Run the installer as your regular Plasma user, from the cloned repo—not as roo
 ./scripts/install-dock-glass.sh
 ```
 
-After it completes, follow its printed steps to add a new **Empty Panel** at the bottom, apply **Dock Glass** style, and add the **Dock Glass** widget. Keep your old panel until the dock works; remove its Task Manager only after confirming the new dock publishes the window-icon positions correctly. The installer never replaces or edits your panel layout.
+After it completes, follow its printed steps. If it installed Dock Glass, add a new bottom **Empty Panel**, apply **Dock Glass** style, and add only the **Dock Glass** widget. If it installed **Icons-Only Task Manager 2**, remove the stock Icons-only Task Manager and add the new widget to the bottom panel. In its **Appearance** settings, enable zoom on hover, neighboring-icon zoom, and parabolic rise; adjust the zoom/duration to taste. Increase panel thickness if enlarged icons clip. Keep the old panel until the replacement works. The installer never replaces or edits your panel layout.
 
 For a top bar, create a separate top panel manually; the Dock Glass upstream suggests a non-floating 32 px panel with launcher, spacers, clock, and tray. The dock currently has limitations: bottom-only, single screen, and it may need adjustment after Plasma updates.
 
@@ -150,7 +150,7 @@ Start without this step. Plasma's built-in blur is usually enough for panels and
 ## Suggested end result
 
 - **Top:** short translucent panel with launcher, centered Plasma Island, spacers, and a curated system tray.
-- **Bottom:** centered floating panel with Icons-only Task Manager.
+- **Bottom:** centered floating panel with either Dock Glass or the hover-zoom Icons-Only Task Manager 2 (never both).
 - **Effects:** built-in Blur and Background Contrast enabled.
 - **Theme:** one compatible macOS-inspired Plasma Style and matching colors/icons/cursors.
 - **Wallpaper:** colorful, high-resolution image that gives the blur something to diffuse.

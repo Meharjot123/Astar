@@ -13,6 +13,8 @@ readonly CURSOR_URL="https://github.com/vinceliuice/WhiteSur-cursors.git"
 readonly CURSOR_COMMIT="e190baf618ed95ee217d2fd45589bd309b37672b"
 readonly ISLAND_URL="https://github.com/luminarysrc/plasmaIsland.git"
 readonly ISLAND_COMMIT="d72735fb841a82b21974c8bc37adcd07b10bb50f"
+readonly ZOOM_TASK_URL="https://github.com/Medi223/MacOS-Like-dock-for-KDE-Plasma.git"
+readonly ZOOM_TASK_COMMIT="6eec8185ec6da5fa77bd96d3c612dadb178d8bfc"
 readonly DOCK_URL="https://github.com/atarico/dock-glass-kde.git"
 readonly DOCK_COMMIT="f557505ff156133591b3654574fbf7d26ef005ee"
 
@@ -27,9 +29,9 @@ Usage:
 
 This installs WhiteSurLiquid themes, WhiteSur icons/cursors, the Plasma Island
 widget, and (only on the upstream-tested Plasma 6.8 + KWin 6.8.1 Wayland setup)
-the Dock Glass widget. It enables KWin's built-in blur, window transitions, and
-Magic Lamp. It never uses sudo and never creates, removes, or replaces panels.
-Panel setup is manual.
+the Dock Glass widget, or installs an icon-zoom task manager as a fallback.
+It enables KWin's built-in blur, window transitions, and Magic Lamp. It never
+uses sudo and never creates, removes, or replaces panels. Panel setup is manual.
 
 Run in Konsole inside the Plasma desktop as your regular user, not as root.
 EOF
@@ -216,6 +218,7 @@ version_at_least_681() {
   [[ -n "$1" ]] && [[ "$(printf '%s\n%s\n' "$1" 6.8.1 | sort -V | head -n1)" == "6.8.1" ]]
 }
 dock_installed="no"
+zoom_taskmanager_installed="no"
 if [[ "${XDG_SESSION_TYPE:-}" == "wayland" ]] && version_68 "$plasma_version" && version_68 "$kwin_version" && version_at_least_681 "$kwin_version" && command -v kpackagetool6 >/dev/null 2>&1; then
   info "Installing the pinned Dock Glass widget/style for the tested Plasma 6.8 Wayland session"
   clone_pinned "$DOCK_URL" "$DOCK_COMMIT" "$workdir/dock-glass"
@@ -239,7 +242,22 @@ if [[ "${XDG_SESSION_TYPE:-}" == "wayland" ]] && version_68 "$plasma_version" &&
   fi
 else
   echo "Dock Glass was skipped: it is only upstream-tested on Wayland + Plasma 6.8 + KWin 6.8.1 or newer."
-  echo "The WhiteSur theme, icons/cursors, and KWin settings were still installed. Use a standard floating Plasma panel dock instead."
+  echo "Installing the Plasma 6 icon-zoom task-manager fallback instead."
+  if command -v kpackagetool6 >/dev/null 2>&1; then
+    clone_pinned "$ZOOM_TASK_URL" "$ZOOM_TASK_COMMIT" "$workdir/zoom-taskmanager"
+    if [[ -f "$workdir/zoom-taskmanager/metadata.json" ]]; then
+      if kpackagetool6 -t Plasma/Applet -l 2>/dev/null | grep -qx 'org.kde.plasma.icontasks2'; then
+        kpackagetool6 -t Plasma/Applet -u "$workdir/zoom-taskmanager"
+      else
+        kpackagetool6 -t Plasma/Applet -i "$workdir/zoom-taskmanager"
+      fi
+      zoom_taskmanager_installed="yes"
+    else
+      echo "Icon-zoom task manager package was missing; use a standard Plasma panel dock."
+    fi
+  else
+    echo "kpackagetool6 is missing; could not install the icon-zoom task-manager fallback."
+  fi
 fi
 
 if command -v qdbus6 >/dev/null 2>&1 && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
@@ -254,6 +272,7 @@ SETUP FINISHED
 Config backup: $backup
 Plasma Island installed in this run: $island_installed
 Dock Glass installed in this run: $dock_installed
+Zoom task manager installed in this run: $zoom_taskmanager_installed
 
 NEXT STEPS (manual, to keep your existing panels safe):
 1. In System Settings → Colors & Themes → Global Theme, select WhiteSurLiquid.
@@ -268,12 +287,13 @@ NEXT STEPS (manual, to keep your existing panels safe):
    Desktop Effects. Confirm **Magic Lamp** (minimize/restore Genie), **Maximize**,
    **Scale**, **Fade**, **Slide**, and **Blur** are enabled. Sign out/in if they
    do not show. Animation speed is set to 0.85 of Plasma's default.
-4. If Dock Glass was installed above, set **Plasma Style → Dock Glass after
-   applying WhiteSurLiquid**; this keeps WhiteSur colors while restoring the
-   dock's glass pill. Then add a new Empty Panel at the bottom (centered,
-   fit-content, floating, ~64 px, dodge windows), add only Dock Glass, and test
-   before moving/removing your old bottom panel. It is bottom-only and
-   single-screen upstream.
+4. For the bottom dock, use only one task widget. If Dock Glass was installed,
+   set its Plasma Style after WhiteSurLiquid and add a new bottom Empty Panel,
+   then add only Dock Glass. Otherwise, replace the stock Icons-only Task
+   Manager with **Icons-Only Task Manager 2** in Edit Mode. Its zoom/parabolic
+   rise defaults are enabled; configure Appearance for zoom strength and rise.
+   Increase panel thickness if the enlarged icons clip. Do not put both widgets
+   on the same panel. Dock Glass is bottom-only/single-screen upstream.
 5. Keep the existing top bar; arrange launcher/global menu on the left, Island
    centered, and System Tray on the right. Omit the Digital Clock unless you want
    a second time display. Global Menu depends on app support.
