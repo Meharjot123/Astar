@@ -11,6 +11,8 @@ readonly ICON_URL="https://github.com/vinceliuice/WhiteSur-icon-theme.git"
 readonly ICON_COMMIT="73d8040da51a9ed74e47c7366e7e9ff437601a5c"
 readonly CURSOR_URL="https://github.com/vinceliuice/WhiteSur-cursors.git"
 readonly CURSOR_COMMIT="e190baf618ed95ee217d2fd45589bd309b37672b"
+readonly ISLAND_URL="https://github.com/luminarysrc/plasmaIsland.git"
+readonly ISLAND_COMMIT="d72735fb841a82b21974c8bc37adcd07b10bb50f"
 readonly DOCK_URL="https://github.com/atarico/dock-glass-kde.git"
 readonly DOCK_COMMIT="f557505ff156133591b3654574fbf7d26ef005ee"
 
@@ -23,10 +25,11 @@ Usage:
   ./scripts/macos-plasma-setup.sh             Install the user-level look/effects
   ./scripts/macos-plasma-setup.sh --restore-settings
 
-This installs WhiteSurLiquid themes, WhiteSur icons/cursors, and (only on the
-upstream-tested Plasma 6.8 + KWin 6.8.1 Wayland setup) the Dock Glass widget.
-It enables KWin's built-in blur, window transitions, and Magic Lamp. It never
-uses sudo and never creates, removes, or replaces panels. Panel setup is manual.
+This installs WhiteSurLiquid themes, WhiteSur icons/cursors, the Plasma Island
+widget, and (only on the upstream-tested Plasma 6.8 + KWin 6.8.1 Wayland setup)
+the Dock Glass widget. It enables KWin's built-in blur, window transitions, and
+Magic Lamp. It never uses sudo and never creates, removes, or replaces panels.
+Panel setup is manual.
 
 Run in Konsole inside the Plasma desktop as your regular user, not as root.
 EOF
@@ -165,6 +168,24 @@ else
   echo "Cursor installer missing; skipped cursors."
 fi
 
+island_installed="no"
+info "Installing the centered Dynamic Island widget"
+if ! command -v kpackagetool6 >/dev/null 2>&1; then
+  echo "kpackagetool6 is missing; skipped Plasma Island."
+else
+  clone_pinned "$ISLAND_URL" "$ISLAND_COMMIT" "$workdir/plasma-island"
+  if [[ -f "$workdir/plasma-island/package/metadata.json" ]]; then
+    if kpackagetool6 -t Plasma/Applet -l 2>/dev/null | grep -qx 'io.github.luminarysrc.plasmaisland'; then
+      kpackagetool6 -t Plasma/Applet -u "$workdir/plasma-island/package"
+    else
+      kpackagetool6 -t Plasma/Applet -i "$workdir/plasma-island/package"
+    fi
+    island_installed="yes"
+  else
+    echo "Plasma Island package was missing; skipped Dynamic Island."
+  fi
+fi
+
 # Put a backup in place before touching KWin; save the exact pre-change version above.
 info "Applying KWin blur and animation preferences"
 kwriteconfig6 --file "$HOME/.config/kwinrc" --group KDE --key AnimationDurationFactor 0.85
@@ -231,23 +252,31 @@ cat <<EOF
 
 SETUP FINISHED
 Config backup: $backup
+Plasma Island installed in this run: $island_installed
 Dock Glass installed in this run: $dock_installed
 
 NEXT STEPS (manual, to keep your existing panels safe):
 1. In System Settings → Colors & Themes → Global Theme, select WhiteSurLiquid.
    Leave 'Desktop and window layout' unchecked if offered. Then set Icons to
    WhiteSur, Cursors to WhiteSur-cursors, and choose a matching wallpaper.
-2. If Dock Glass was installed above, set **Plasma Style → Dock Glass after
+2. Enter top-panel Edit Mode. Remove or move the existing centered Digital
+   Clock, add **Plasma Island**, and put a **Panel Spacer** on each side (set
+   both flexible if that option appears). This centers the pill; its animated
+   equalizer, hover expansion, media controls, weather and calendar are built in.
+   Configure the city from the widget menu.
+3. For minimize/maximize motion, open System Settings → Workspace Behavior →
+   Desktop Effects. Confirm **Magic Lamp** (minimize/restore Genie), **Maximize**,
+   **Scale**, **Fade**, **Slide**, and **Blur** are enabled. Sign out/in if they
+   do not show. Animation speed is set to 0.85 of Plasma's default.
+4. If Dock Glass was installed above, set **Plasma Style → Dock Glass after
    applying WhiteSurLiquid**; this keeps WhiteSur colors while restoring the
-   dock's glass pill. Then enter desktop Edit Mode, add a new Empty Panel at
-   the bottom (centered, fit-content, floating, ~64 px, dodge windows), add
-   only the Dock Glass widget, and test before moving/removing your old panel.
-   Dock Glass is bottom-only and single-screen upstream.
-3. For the minimize Genie, open System Settings → Workspace Behavior → Desktop
-   Effects and ensure Magic Lamp and Blur are enabled. The dock's hover magnify,
-   icon spread, launch bounce, and app labels come from the widget.
-4. For a top bar, create a separate panel manually; add launcher, spacers,
-   Global Menu (optional), tray and clock. Global Menu depends on app support.
+   dock's glass pill. Then add a new Empty Panel at the bottom (centered,
+   fit-content, floating, ~64 px, dodge windows), add only Dock Glass, and test
+   before moving/removing your old bottom panel. It is bottom-only and
+   single-screen upstream.
+5. Keep the existing top bar; arrange launcher/global menu on the left, Island
+   centered, and System Tray on the right. Omit the Digital Clock unless you want
+   a second time display. Global Menu depends on app support.
 
 If changes do not show, sign out and back in. To restore the backed-up KDE
 configuration files (themes/widgets remain installed):

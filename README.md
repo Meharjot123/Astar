@@ -12,7 +12,7 @@ The all-in-one user-level installer is `scripts/macos-plasma-setup.sh`. From thi
 ./scripts/macos-plasma-setup.sh
 ```
 
-It backs up core KDE settings, fetches pinned upstream revisions of WhiteSurLiquid plus WhiteSur icons/cursors, selects the WhiteSur icon theme for KDE (including themed tray icons), and enables KWin blur and window animations. It installs the animated Dock Glass widget only if the session is Wayland with the upstream-tested Plasma/KWin 6.8 versions; otherwise it keeps the theme/effect setup and tells you to use a native floating panel. It does not replace panel layouts or use `sudo`. The script is an installer/orchestrator, not a copy of those projects' source; their install scripts run from their own pinned repositories: [WhiteSur KDE](https://github.com/vinceliuice/WhiteSur-kde), [WhiteSur icons](https://github.com/vinceliuice/WhiteSur-icon-theme), [WhiteSur cursors](https://github.com/vinceliuice/WhiteSur-cursors), and [Dock Glass KDE](https://github.com/atarico/dock-glass-kde). Afterward, apply WhiteSurLiquid first, then select the Dock Glass Plasma Style (if installed) and manually add the dock panel/widget using the relevant steps below. Restore core KDE settings with `./scripts/macos-plasma-setup.sh --restore-settings` (theme assets and widgets remain installed).
+It backs up core KDE settings, fetches pinned upstream revisions of WhiteSurLiquid plus WhiteSur icons/cursors and the **Plasma Island** Dynamic Island widget, selects the WhiteSur icon theme for KDE (including themed tray icons), and enables KWin blur and window animations. It installs the animated Dock Glass widget only if the session is Wayland with the upstream-tested Plasma/KWin 6.8 versions; otherwise it keeps the theme/effect setup and tells you to use a native floating panel. It does not replace panel layouts or use `sudo`. The script is an installer/orchestrator, not a copy of those projects' source; their install scripts run from their own pinned repositories: [WhiteSur KDE](https://github.com/vinceliuice/WhiteSur-kde), [WhiteSur icons](https://github.com/vinceliuice/WhiteSur-icon-theme), [WhiteSur cursors](https://github.com/vinceliuice/WhiteSur-cursors), [Plasma Island](https://github.com/luminarysrc/plasmaIsland), and [Dock Glass KDE](https://github.com/atarico/dock-glass-kde). Afterward, apply WhiteSurLiquid first, then select the Dock Glass Plasma Style (if installed), add Plasma Island to the top panel, and add the dock panel/widget using the relevant steps below. Restore core KDE settings with `./scripts/macos-plasma-setup.sh --restore-settings` (theme assets and widgets remain installed).
 
 ## 1. Make a quick recovery point
 
@@ -62,9 +62,9 @@ A dock can only blur what is behind its translucent panel surface. If the dock l
 ## 5. Make a slim top bar (optional)
 
 1. In desktop Edit Mode, add another panel and move it to the **top** edge.
-2. Add a launcher, **Global Menu** (optional), a **Panel Spacer**, **System Tray**, and **Digital Clock**.
+2. Add a launcher and optional **Global Menu** on the left, **Plasma Island** in the center, and **System Tray** on the right. Put a **Panel Spacer** on each side of Plasma Island (set them flexible if that option appears); remove the ordinary Digital Clock if it duplicates the pill's time.
 3. Set a short panel height and **Translucent** opacity. Try **Always visible** first; use **Auto Hide** if you prefer a cleaner screen.
-4. Global Menu only shows menus for applications that support exporting their menu to Plasma.
+4. Global Menu only shows menus for applications that support exporting their menu to Plasma. The one-file setup installs Plasma Island; add it from the widget picker after installation.
 
 ### Make the system tray cleaner and more modern
 
@@ -97,7 +97,7 @@ For a top bar, create a separate top panel manually; the Dock Glass upstream sug
 
 ## 8. Apply the animation and blur settings from a script
 
-This repository includes `scripts/plasma-glass-animations.sh`. It backs up your current `kwinrc`, then enables built-in blur and a small set of familiar window transitions, with animation speed set to 0.80 (slightly quicker than the default).
+This repository includes `scripts/plasma-glass-animations.sh` for effects-only setup. It backs up your current `kwinrc`, then enables built-in blur, Magic Lamp (minimize/restore), maximize, scale, and fade effects, with animation speed set to 0.80 (slightly quicker than the default). The all-in-one setup uses a 0.85 factor and also enables desktop-slide transitions.
 
 Run it from a terminal in this repository as your normal desktop user:
 
@@ -149,7 +149,7 @@ Start without this step. Plasma's built-in blur is usually enough for panels and
 
 ## Suggested end result
 
-- **Top:** short translucent panel with launcher, spacer, tray, and clock.
+- **Top:** short translucent panel with launcher, centered Plasma Island, spacers, and a curated system tray.
 - **Bottom:** centered floating panel with Icons-only Task Manager.
 - **Effects:** built-in Blur and Background Contrast enabled.
 - **Theme:** one compatible macOS-inspired Plasma Style and matching colors/icons/cursors.
