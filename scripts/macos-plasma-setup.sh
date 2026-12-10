@@ -222,6 +222,17 @@ if [[ "${XDG_SESSION_TYPE:-}" == "wayland" ]] && version_68 "$plasma_version" &&
   if [[ ! -f "$workdir/dock-glass/package/metadata.json" || ! -f "$workdir/dock-glass/plasma-style/metadata.json" ]]; then
     error "Dock Glass files were not found; skipping the dock widget."
   else
+    dock_qml="$workdir/dock-glass/package/contents/ui/main.qml"
+    expected_group_line='groupMode: TaskManager.TasksModel.GroupApplications'
+    if ! grep -Fq "$expected_group_line" "$dock_qml"; then
+      error "Dock Glass source changed; refusing to install without the task-activation fix."
+      exit 1
+    fi
+    # The pinned upstream version sends clicks to a grouped model row, which
+    # cannot activate a window. Use leaf window rows so clicking another app
+    # reliably switches to it. This means separate icons for separate windows.
+    sed -i 's/groupMode: TaskManager.TasksModel.GroupApplications/groupMode: TaskManager.TasksModel.GroupDisabled/' "$dock_qml"
+    echo "Applied Dock Glass app-switching fix; each window will appear as a separate task icon."
     if kpackagetool6 -t Plasma/Applet -l 2>/dev/null | grep -q 'io.github.atarico.dockglass'; then
       kpackagetool6 -t Plasma/Applet -u "$workdir/dock-glass/package"
     else

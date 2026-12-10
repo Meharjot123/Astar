@@ -113,6 +113,18 @@ if [[ ! -f "$source_dir/package/metadata.json" || ! -f "$source_dir/plasma-style
   exit 1
 fi
 
+dock_qml="$source_dir/package/contents/ui/main.qml"
+expected_group_line='groupMode: TaskManager.TasksModel.GroupApplications'
+if ! grep -Fq "$expected_group_line" "$dock_qml"; then
+  say_error "Dock Glass source changed; refusing to install without the task-activation fix."
+  exit 1
+fi
+# The pinned upstream version sends clicks to a grouped row, which cannot
+# activate a window. Use leaf window rows so clicking another app switches to
+# it reliably; multiple windows of the same app will appear as separate icons.
+sed -i 's/groupMode: TaskManager.TasksModel.GroupApplications/groupMode: TaskManager.TasksModel.GroupDisabled/' "$dock_qml"
+echo "Applied Dock Glass app-switching fix; each window will appear as a separate task icon."
+
 # Update an existing user install, or install it fresh. No sudo/system paths used.
 if kpackagetool6 -t Plasma/Applet -l 2>/dev/null | grep -q 'io.github.atarico.dockglass'; then
   kpackagetool6 -t Plasma/Applet -u "$source_dir/package"
