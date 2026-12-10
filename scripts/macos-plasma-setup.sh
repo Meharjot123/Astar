@@ -175,6 +175,8 @@ kwriteconfig6 --file "$HOME/.config/kwinrc" --group Plugins --key kwin4_effect_m
 kwriteconfig6 --file "$HOME/.config/kwinrc" --group Plugins --key kwin4_effect_magiclampEnabled true
 kwriteconfig6 --file "$HOME/.config/kwinrc" --group Plugins --key kwin4_effect_squashEnabled false
 kwriteconfig6 --file "$HOME/.config/kwinrc" --group Plugins --key kwin4_effect_slideEnabled true
+# Apply the installed icon theme to KDE's themed system-tray icons as well.
+kwriteconfig6 --file "$HOME/.config/kdeglobals" --group Icons --key Theme WhiteSur
 
 # Dock Glass is an early Plasma 6.8/Wayland project. Keep theme/effects usable
 # even when the user's Plasma version/session is outside the tested dock setup.

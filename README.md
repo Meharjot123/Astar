@@ -12,7 +12,7 @@ The all-in-one user-level installer is `scripts/macos-plasma-setup.sh`. From thi
 ./scripts/macos-plasma-setup.sh
 ```
 
-It backs up core KDE settings, fetches pinned upstream revisions of WhiteSurLiquid plus WhiteSur icons/cursors, and enables KWin blur and window animations. It installs the animated Dock Glass widget only if the session is Wayland with the upstream-tested Plasma/KWin 6.8 versions; otherwise it keeps the theme/effect setup and tells you to use a native floating panel. It does not replace panel layouts or use `sudo`. The script is an installer/orchestrator, not a copy of those projects' source; their install scripts run from their own pinned repositories: [WhiteSur KDE](https://github.com/vinceliuice/WhiteSur-kde), [WhiteSur icons](https://github.com/vinceliuice/WhiteSur-icon-theme), [WhiteSur cursors](https://github.com/vinceliuice/WhiteSur-cursors), and [Dock Glass KDE](https://github.com/atarico/dock-glass-kde). Afterward, apply WhiteSurLiquid first, then select the Dock Glass Plasma Style (if installed) and manually add the dock panel/widget using the relevant steps below. Restore core KDE settings with `./scripts/macos-plasma-setup.sh --restore-settings` (theme assets and widgets remain installed).
+It backs up core KDE settings, fetches pinned upstream revisions of WhiteSurLiquid plus WhiteSur icons/cursors, selects the WhiteSur icon theme for KDE (including themed tray icons), and enables KWin blur and window animations. It installs the animated Dock Glass widget only if the session is Wayland with the upstream-tested Plasma/KWin 6.8 versions; otherwise it keeps the theme/effect setup and tells you to use a native floating panel. It does not replace panel layouts or use `sudo`. The script is an installer/orchestrator, not a copy of those projects' source; their install scripts run from their own pinned repositories: [WhiteSur KDE](https://github.com/vinceliuice/WhiteSur-kde), [WhiteSur icons](https://github.com/vinceliuice/WhiteSur-icon-theme), [WhiteSur cursors](https://github.com/vinceliuice/WhiteSur-cursors), and [Dock Glass KDE](https://github.com/atarico/dock-glass-kde). Afterward, apply WhiteSurLiquid first, then select the Dock Glass Plasma Style (if installed) and manually add the dock panel/widget using the relevant steps below. Restore core KDE settings with `./scripts/macos-plasma-setup.sh --restore-settings` (theme assets and widgets remain installed).
 
 ## 1. Make a quick recovery point
 
@@ -65,6 +65,10 @@ A dock can only blur what is behind its translucent panel surface. If the dock l
 2. Add a launcher, **Global Menu** (optional), a **Panel Spacer**, **System Tray**, and **Digital Clock**.
 3. Set a short panel height and **Translucent** opacity. Try **Always visible** first; use **Auto Hide** if you prefer a cleaner screen.
 4. Global Menu only shows menus for applications that support exporting their menu to Plasma.
+
+### Make the system tray cleaner and more modern
+
+The one-file setup selects the installed **WhiteSur** icon theme in KDE settings. In Plasma, right-click the **System Tray** widget → **Configure System Tray** → **Entries**. Set icons you use often (for example audio, network, Bluetooth, and battery) to **Always shown**, and hide entries you never use. Adjust panel height and icon size to match the dock. Some applications draw their own tray icons, so the global icon theme may not change their appearance; those need an app-specific icon or theme setting.
 
 ## 6. Give widget popups a glass feel
 
